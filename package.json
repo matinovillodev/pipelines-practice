@@ -1,0 +1,20 @@
+{
+  "name": "pipelines-practice",
+  "version": "1.0.0",
+  "description": "Small cart library used to practice CI/CD with GitHub Actions",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test",
+    "build": "node scripts/build.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0"
+  }
+}

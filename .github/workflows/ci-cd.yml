@@ -1,0 +1,78 @@
+name: CI/CD
+
+# WHEN the pipeline runs
+on:
+  pull_request:            # CI: every PR targeting main is validated
+    branches: [main]
+  push:                    # CI + CD: every merge/push to main is validated and deployed
+    branches: [main]
+  workflow_dispatch:       # manual "Run workflow" button in the Actions tab
+
+# Least privilege by default; jobs that need more ask for it explicitly
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the previous, now-obsolete run
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------- CI stage ----------
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm              # reuses ~/.npm between runs to speed up installs
+      - run: npm ci               # clean, reproducible install from package-lock.json
+      - run: npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]        # same tests on every supported Node version, in parallel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build:
+    needs: [lint, test]           # only builds if quality gates passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5   # hands dist/ to the deploy job
+        with:
+          path: dist
+
+  # ---------- CD stage ----------
+  deploy:
+    needs: build
+    # Never deploy from a PR: only real pushes to main
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write                # publish to GitHub Pages
+      id-token: write             # OIDC token proving this run's identity (no stored secrets)
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deployment
+        uses: actions/deploy-pages@v5

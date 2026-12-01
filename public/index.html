@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cart demo</title>
+</head>
+<body>
+  <h1>Cart demo</h1>
+  <p>Deployed automatically by GitHub Actions. Build: <code id="build"></code></p>
+  <pre id="out"></pre>
+  <script type="module">
+    import { calculateTotal } from './cart.js';
+    const items = [{ price: 1500, qty: 2 }, { price: 300, qty: 3 }];
+    document.getElementById('out').textContent =
+      JSON.stringify(calculateTotal(items, { discountPct: 10 }), null, 2);
+    document.getElementById('build').textContent = '__BUILD_INFO__';
+  </script>
+</body>
+</html>
